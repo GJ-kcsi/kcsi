@@ -534,8 +534,10 @@ const RRN = { top: { p: 1, x0: 165, x1: 288, y: 270 }, bottom: { p: 1, x0: 165, 
 // ================= 화면 =================
 let route = "home";
 // 폰의 뒤로 가기: 문서 화면이면 첫 화면으로, 첫 화면이면 앱 종료(브라우저 기본 동작)
+let itemsViaEv = false;   // 증거물 관리에서 연 유류물 목록(변사 탭 숨김)
 function go(r, fromBack) {
-  if (r !== "home" && (route === "home" || (route === "evid" && r === "hand")) && !fromBack) history.pushState({ kcsi: r }, "", "#" + r);
+  if (r === "items" && !fromBack) itemsViaEv = route === "evid";
+  if (r !== "home" && (route === "home" || (route === "evid" && (r === "hand" || r === "items"))) && !fromBack) history.pushState({ kcsi: r }, "", "#" + r);
   else if (r !== "home" && route !== "home" && !fromBack) history.replaceState({ kcsi: r }, "", "#" + r);
   route = r; $("back").classList.toggle("hide", r === "home"); window.scrollTo(0, 0); render();
 }
@@ -564,7 +566,7 @@ function render() {
   const titles = { home: "KCSI Docs", check: "변사 현장 점검 목록표", photos: "현장 사진", items: "유류물 목록", hand: "의뢰증거물 인수인계서", docs: "문서 사진", kakao: "간이 보고서", autopsy: "검시결과보고서", dvi: "K-DVI", evid: "증거물 관리" };
   $("title").textContent = titles[route];
   document.body.classList.toggle("dvmode", route === "dvi");
-  $("vtabs").classList.toggle("hide", !["check", "items", "kakao", "autopsy"].includes(route));
+  $("vtabs").classList.toggle("hide", !["check", "items", "kakao", "autopsy"].includes(route) || (route === "items" && itemsViaEv));
   $("newSec").classList.toggle("hide", !secOf(route));
   $("ptabs").classList.toggle("hide", !["photos", "docs"].includes(route));
   document.querySelectorAll("[data-vt]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.vt === route));
@@ -3055,6 +3057,7 @@ function renderEvid(v) {
     </section>
     <section class="panel"><h2>정리</h2>
       <button id="evToDocs" class="btn" type="button" ${nItm + nHand ? "" : "disabled"}>문서 생성 (유류물 ${nItm}, 인수인계 ${nHand})</button>
+      <button id="evItems" class="btn" type="button">유류물 목록${(() => { const n = state.items.filter((r) => ["name", "qty", "place", "lab"].some((k) => String(r[k] || "").trim())).length; return n ? ` (${n})` : ""; })()}</button>
       <button id="evHand" class="btn" type="button">의뢰증거물 인수인계서${state.hand.items.filter((r) => Object.values(r).some((v) => String(v).trim())).length ? ` (${state.hand.items.filter((r) => Object.values(r).some((v) => String(v).trim())).length})` : ""}</button>
       <button id="evXlsx" class="btn" type="button" ${e.items.length ? "" : "disabled"}>채증물 목록 생성 (엑셀)</button>
         <button id="evHwpx" class="btn" type="button" ${e.items.length ? "" : "disabled"}>채증물 목록 생성 (한글)</button>
@@ -3078,6 +3081,7 @@ function renderEvid(v) {
   $("evOpen").addEventListener("click", () => { let f = $("evOpenF"); if (!f) { f = document.createElement("input"); f.type = "file"; f.id = "evOpenF"; f.accept = ".json,application/json"; f.multiple = true; f.hidden = true; document.body.appendChild(f);
     f.addEventListener("change", async (ev) => { const fs = [...ev.target.files]; ev.target.value = ""; if (fs.length) evImportMany(await Promise.all(fs.map((x) => x.text()))); }); } f.click(); });
   $("evToDocs").addEventListener("click", evToDocs);
+  $("evItems").addEventListener("click", () => go("items"));
   $("evHand").addEventListener("click", () => go("hand"));
   $("evXlsx").addEventListener("click", evXlsx);
   $("evHwpx").addEventListener("click", evHwpx);
