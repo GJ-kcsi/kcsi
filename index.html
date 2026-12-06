@@ -2922,9 +2922,10 @@ const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 if (standalone()) flag("kcsi-installed", 1);                    // 바탕화면 아이콘으로 열림 = 설치됨
 window.addEventListener("appinstalled", () => { flag("kcsi-installed", 1); installClosed = true; showInstall(); });
 async function isInstalled() {
-  if (standalone() || flag("kcsi-installed")) return true;
+  if (standalone()) return true;
+  // 설치 여부를 폰에 직접 물을 수 있으면 그 답을 따름(지웠다가 다시 들어온 경우 안내가 다시 뜨도록)
   try { if (navigator.getInstalledRelatedApps) return (await navigator.getInstalledRelatedApps()).length > 0; } catch (e) {}
-  return false;
+  return flag("kcsi-installed");
 }
 async function showInstall() {
   const pop = $("install"); if (!pop) return;
